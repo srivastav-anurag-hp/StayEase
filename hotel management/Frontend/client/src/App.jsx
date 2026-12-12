@@ -1,122 +1,113 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Navbar from "./components/navbar";
+import Footer from "./components/Footer";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import HotelDetails from "./pages/HotelDetails";
+import Booking from "./pages/Booking";
+import MyBookings from "./pages/MyBookings";
+import AdminDashboard from "./pages/AdminDashboard";
+import { DEFAULT_USERS, INITIAL_HOTELS } from "./services/api";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [hotels, setHotels] = useState(INITIAL_HOTELS);
+  const [bookings, setBookings] = useState([]);
+  const [users, setUsers] = useState(DEFAULT_USERS);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [searchParams, setSearchParams] = useState({
+    city: "",
+    checkIn: "",
+    checkOut: "",
+    guests: 2,
+  });
+
+  const handleLogin = (user) => setCurrentUser(user);
+
+  const handleRegister = (newUser) => {
+    setUsers((prev) => [...prev, newUser]);
+    setCurrentUser({
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      role: newUser.role,
+    });
+  };
+
+  const handleLogout = () => setCurrentUser(null);
+
+  const handleCreateBooking = (newBooking) => {
+    setBookings((prev) => [newBooking, ...prev]);
+  };
+
+  const handleCancelBooking = (bookingId) => {
+    setBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, status: "Cancelled" } : b))
+    );
+  };
+
+  const handleAddHotel = (newHotel) => {
+    setHotels((prev) => [newHotel, ...prev]);
+  };
+
+  const handleDeleteHotel = (hotelId) => {
+    setHotels((prev) => prev.filter((h) => h.id !== hotelId));
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <BrowserRouter>
+      <div className="app-shell">
+        <Navbar currentUser={currentUser} onLogout={handleLogout} />
+        <main className="main-content">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <Home
+                  hotels={hotels}
+                  searchParams={searchParams}
+                  setSearchParams={setSearchParams}
+                />
+              }
+            />
+            <Route path="/login" element={<Login users={users} onLogin={handleLogin} />} />
+            <Route
+              path="/register"
+              element={<Register users={users} onRegister={handleRegister} />}
+            />
+            <Route path="/hotels/:id" element={<HotelDetails hotels={hotels} />} />
+            <Route
+              path="/book/:hotelId/:roomId"
+              element={
+                <Booking
+                  hotels={hotels}
+                  searchParams={searchParams}
+                  currentUser={currentUser}
+                  onCreateBooking={handleCreateBooking}
+                />
+              }
+            />
+            <Route
+              path="/my-bookings"
+              element={<MyBookings bookings={bookings} onCancelBooking={handleCancelBooking} />}
+            />
+            <Route
+              path="/admin"
+              element={
+                <AdminDashboard
+                  hotels={hotels}
+                  bookings={bookings}
+                  onAddHotel={handleAddHotel}
+                  onDeleteHotel={handleDeleteHotel}
+                />
+              }
+            />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
+    </BrowserRouter>
+  );
 }
-
-export default App
