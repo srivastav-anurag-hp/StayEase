@@ -1,39 +1,40 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../services/api";
 
-export default function Login({ users, onLogin }) {
+export default function Login({ onLogin }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSubmitting(true);
 
-    const matched = users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
+    try {
+      const { data } = await API.post("/auth/login", {
+        email: email.trim(),
+        password,
+      });
 
-    if (!matched) {
-      setError("Invalid email or password.");
-      return;
+      onLogin(data.token, data.user);
+      navigate(data.user.role === "Admin" ? "/admin" : "/");
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid email or password.");
+    } finally {
+      setSubmitting(false);
     }
-
-    onLogin({
-      id: matched.id,
-      name: matched.name,
-      email: matched.email,
-      role: matched.role,
-    });
-
-    navigate(matched.role === "Admin" ? "/admin" : "/");
   };
 
   return (
     <div className="auth-card">
       <h1>Login</h1>
-      <p className="auth-subtitle">Sign in to manage your bookings or access the admin dashboard.</p>
+      <p className="auth-subtitle">
+        Sign in to manage your bookings or access the admin dashboard.
+      </p>
 
       {error && <div className="error-box">{error}</div>}
 
@@ -64,8 +65,8 @@ export default function Login({ users, onLogin }) {
           />
         </div>
 
-        <button type="submit" className="btn btn-primary full-width">
-          Sign In
+        <button type="submit" className="btn btn-primary full-width" disabled={submitting}>
+          {submitting ? "Signing in..." : "Sign In"}
         </button>
       </form>
 

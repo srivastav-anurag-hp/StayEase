@@ -14,6 +14,7 @@ export default function Booking({ hotels, searchParams, currentUser, onCreateBoo
   const [checkOut, setCheckOut] = useState(searchParams.checkOut || "");
   const [guests, setGuests] = useState(searchParams.guests || 1);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   if (!hotel || !room) {
     return (
@@ -38,9 +39,14 @@ export default function Booking({ hotels, searchParams, currentUser, onCreateBoo
   const taxes = Math.round(subtotal * 0.12);
   const totalAmount = subtotal + taxes;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (!currentUser) {
+      setError("Please log in before confirming a booking.");
+      return;
+    }
 
     if (!guestName.trim() || !guestEmail.trim()) {
       setError("Please enter guest name and email address.");
@@ -51,27 +57,23 @@ export default function Booking({ hotels, searchParams, currentUser, onCreateBoo
       return;
     }
 
-    const bookingId =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? `BK-${crypto.randomUUID().slice(0, 6).toUpperCase()}`
-        : `BK-${String(Date.now()).slice(-6)}`;
-
-    onCreateBooking({
-      id: bookingId,
-      hotelName: hotel.name,
-      city: hotel.city,
-      roomType: room.type,
-      guestName: guestName.trim(),
-      guestEmail: guestEmail.trim(),
-      checkIn,
-      checkOut,
-      guests: Number(guests),
-      nights,
-      totalAmount,
-      status: "Confirmed",
-    });
-
-    navigate("/my-bookings");
+    try {
+      setSubmitting(true);
+      await onCreateBooking({
+        hotelId: hotel.id,
+        roomId: room.id,
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim(),
+        checkIn,
+        checkOut,
+        guests: Number(guests),
+      });
+      navigate("/my-bookings");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not complete booking.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -167,8 +169,12 @@ export default function Booking({ hotels, searchParams, currentUser, onCreateBoo
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary full-width submit-spacer">
-            Confirm Booking
+          <button
+            type="submit"
+            className="btn btn-primary full-width submit-spacer"
+            disabled={submitting}
+          >
+            {submitting ? "Confirming..." : "Confirm Booking"}
           </button>
         </form>
 

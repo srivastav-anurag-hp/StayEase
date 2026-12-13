@@ -1,39 +1,36 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../services/api";
 
-export default function Register({ users, onRegister }) {
+export default function Register({ onLogin }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("Customer");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSubmitting(true);
 
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!name.trim() || !normalizedEmail || password.length < 6) {
-      setError("Please enter a name, valid email, and password (minimum 6 characters).");
-      return;
+    try {
+      const { data } = await API.post("/auth/register", {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+      });
+
+      onLogin(data.token, data.user);
+      navigate(data.user.role === "Admin" ? "/admin" : "/");
+    } catch (err) {
+      setError(err.response?.data?.message || "Registration failed.");
+    } finally {
+      setSubmitting(false);
     }
-
-    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-      setError("An account with this email already exists.");
-      return;
-    }
-
-    const newUser = {
-      id: `usr-${Date.now().toString().slice(-6)}`,
-      name: name.trim(),
-      email: normalizedEmail,
-      password,
-      role,
-    };
-
-    onRegister(newUser);
-    navigate(role === "Admin" ? "/admin" : "/");
   };
 
   return (
@@ -94,8 +91,8 @@ export default function Register({ users, onRegister }) {
           </select>
         </div>
 
-        <button type="submit" className="btn btn-primary full-width">
-          Create Account
+        <button type="submit" className="btn btn-primary full-width" disabled={submitting}>
+          {submitting ? "Creating account..." : "Create Account"}
         </button>
       </form>
 
